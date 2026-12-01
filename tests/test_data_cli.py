@@ -255,7 +255,7 @@ class DeflateCommandTests(Base):
 class EntryPointTests(unittest.TestCase):
     def test_module_entry_point(self):
         r = subprocess.run([sys.executable, "-m", "riskmetrics", "--version"], cwd=ROOT, capture_output=True, text=True)
-        self.assertIn("1.0.0", r.stdout + r.stderr)
+        self.assertIn("1.0.1", r.stdout + r.stderr)
 
     def test_every_output_carries_the_disclaimer(self):
         self.assertIn("not investment advice", DISCLAIMER)

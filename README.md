@@ -5,6 +5,8 @@
 ![python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 
+<p align="center"><img src="https://raw.githubusercontent.com/TPOALOS/riskmetrics/main/assets/demo.svg" alt="riskmetrics: is the best of 100 backtests just luck?" width="100%"></p>
+
 **Performance statistics that admit how little they know.** Give it a CSV of returns (or prices) and it reports the usual numbers
 (CAGR, volatility, Sharpe, Sortino, drawdowns, VaR/CVaR), puts **confidence intervals** around them, and, most importantly, corrects the
 Sharpe ratio for **how many variants you tried** before picking the best one.
