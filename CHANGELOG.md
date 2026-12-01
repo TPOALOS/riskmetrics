@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.1
+## 1.1.0
 
+- Fix: files sorted newest first (common in broker and data-vendor exports) gave drawdowns whose trough came before the peak, and wrong returns with `--prices`. Such files are now reversed automatically with a warning; out-of-order or repeated dates are an error.
 - Published to PyPI.
 - Packaging: SPDX licence metadata (`license = "MIT"`), which setuptools will require from February 2027.
 

@@ -119,6 +119,50 @@ class LoadTests(Base):
         self.assertEqual(ds.series["a"], [0.01, 0.02, 0.03])
 
 
+class DateOrderTests(Base):
+    def dated(self, name, dates, values):
+        return self.write(name, "date,close\n" + "".join("%s,%s\n" % dv for dv in zip(dates, values)))
+
+    def days(self, n):
+        import datetime
+        return [(datetime.date(2024, 1, 1) + datetime.timedelta(days=i)).isoformat() for i in range(n)]
+
+    def test_newest_first_prices_are_reversed_with_a_warning(self):
+        prices = [100 + i for i in range(30)]
+        fwd = data.load_csv(self.dated("f.csv", self.days(30), prices), prices=True)
+        rev = data.load_csv(self.dated("r.csv", self.days(30)[::-1], prices[::-1]), prices=True)
+        self.assertEqual(fwd.series["close"], rev.series["close"])
+        self.assertEqual(fwd.labels["close"], rev.labels["close"])
+        self.assertTrue(any("newest first" in w for w in rev.warnings))
+        self.assertFalse(any("newest first" in w for w in fwd.warnings))
+
+    def test_drawdown_peak_comes_before_trough_in_newest_first_files(self):
+        prices = [100, 110, 120, 90, 80, 95, 125, 130]
+        path = self.dated("r.csv", self.days(8)[::-1], prices[::-1])
+        code, out, _ = self.run_cli("drawdowns", path, "--prices", "--top", "1")
+        self.assertEqual(code, 0)
+        row = [l for l in out.splitlines() if l.startswith("1 ")][0].split()
+        self.assertEqual(row[2:5], ["2024-01-03", "2024-01-05", "2024-01-07"])
+
+    def test_unsorted_and_duplicate_dates_are_errors(self):
+        d = self.days(10)
+        mixed = d[:5] + [d[7], d[5], d[6]] + d[8:]
+        with self.assertRaises(data.DataError):
+            data.load_csv(self.dated("m.csv", mixed, range(1, 11)))
+        dup = d[:4] + [d[3]] + d[5:]
+        with self.assertRaisesRegex(data.DataError, "repeats"):
+            data.load_csv(self.dated("d.csv", dup, range(1, 11)))
+
+    def test_time_zones_epochs_months_and_unparseable_labels(self):
+        self.assertEqual(data.parse_time("2024-01-01T03:00:00+03:00"), data.parse_time("2024-01-01T00:00:00Z"))
+        self.assertEqual(data.parse_time("2024/01/31"), data.parse_time("2024-01-31"))
+        self.assertLess(data.parse_time("2024-01"), data.parse_time("2024-02"))
+        self.assertEqual(data.parse_time("1700000000"), 1700000000.0)
+        self.assertIsNone(data.label_times(["Q1", "Q2"]))
+        ds = data.load_csv(self.write("q.csv", "date,ret\nQ2,0.01\nQ1,0.02\nQ3,0.01\n"))
+        self.assertEqual(ds.series["ret"], [0.01, 0.02, 0.01])
+
+
 class SummaryCommandTests(Base):
     def test_text_summary_with_bootstrap(self):
         code, out, _ = self.run_cli("summary", self.synth(), "--col", "alpha", "--bootstrap", "200", "--seed", "1")
@@ -255,7 +299,7 @@ class DeflateCommandTests(Base):
 class EntryPointTests(unittest.TestCase):
     def test_module_entry_point(self):
         r = subprocess.run([sys.executable, "-m", "riskmetrics", "--version"], cwd=ROOT, capture_output=True, text=True)
-        self.assertIn("1.0.1", r.stdout + r.stderr)
+        self.assertIn("1.1.0", r.stdout + r.stderr)
 
     def test_every_output_carries_the_disclaimer(self):
         self.assertIn("not investment advice", DISCLAIMER)

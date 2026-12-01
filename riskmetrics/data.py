@@ -1,5 +1,6 @@
 """Reading return or price series from CSV files."""
 import csv
+import datetime
 import math
 
 FREQUENCIES = {"daily": 252, "daily365": 365, "weekly": 52, "monthly": 12, "quarterly": 4, "yearly": 1}
@@ -36,6 +37,35 @@ def is_number(text):
         return False
 
 
+def parse_time(text):
+    """Seconds since 1970 for ISO dates/datetimes (also YYYY/MM/DD and YYYY-MM) or epoch numbers; ValueError otherwise."""
+    t = text.strip()
+    if not t:
+        raise ValueError("empty")
+    try:
+        return float(t)
+    except ValueError:
+        pass
+    t = t.replace("/", "-")
+    if t.endswith("Z"):
+        t = t[:-1] + "+00:00"
+    try:
+        d = datetime.datetime.fromisoformat(t)
+    except ValueError:
+        d = datetime.datetime.strptime(t, "%Y-%m")
+    if d.tzinfo is not None:
+        d = d.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    return (d - datetime.datetime(1970, 1, 1)).total_seconds()
+
+
+def label_times(labels):
+    """Times for every label, or None when any label is not a recognisable date (then order is not checked)."""
+    try:
+        return [parse_time(x) for x in labels]
+    except ValueError:
+        return None
+
+
 def read_rows(path):
     try:
         with open(path, newline="", encoding="utf-8-sig", errors="replace") as fh:
@@ -70,6 +100,20 @@ def load_csv(path, columns=None, prices=False, date_column=None):
                 date_idx = j
                 break
     ds = Dataset()
+    if date_idx is not None:
+        times = label_times(cells(date_idx))
+        if times is not None:
+            n = len(times)
+            if all(times[i] > times[i + 1] for i in range(n - 1)) and n > 1:
+                body = body[::-1]
+                ds.warnings.append("rows were newest first; they were reversed so that time runs forwards")
+            else:
+                for i in range(n - 1):
+                    if times[i + 1] <= times[i]:
+                        what = "repeats" if times[i + 1] == times[i] else "is earlier than"
+                        raise DataError("%s: date %r on data row %d %s the row before it; sort the file by date "
+                                        "(oldest or newest first) and remove duplicates"
+                                        % (path, cells(date_idx)[i + 1].strip(), i + 2, what))
     numeric = {}
     for j, name in enumerate(header):
         if j == date_idx:
