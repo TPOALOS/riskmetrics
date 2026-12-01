@@ -135,4 +135,4 @@ MIT (c) TPOALOS
 
 ---
 
-**More tools by [TPOALOS](https://github.com/TPOALOS):** [backtestlint](https://github.com/TPOALOS/backtestlint) · [backtestlint](https://github.com/TPOALOS/backtestlint) · [all 51 tools](https://tpoalos.github.io)
+**More tools by [TPOALOS](https://github.com/TPOALOS):** [hostguard](https://github.com/TPOALOS/hostguard) · [detectlite](https://github.com/TPOALOS/detectlite) · [backtestlint](https://github.com/TPOALOS/backtestlint) · [edgelab](https://github.com/TPOALOS/edgelab) · [toolbox](https://github.com/TPOALOS/toolbox)
