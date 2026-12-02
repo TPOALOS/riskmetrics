@@ -2,10 +2,13 @@
 import csv
 import datetime
 import math
+import re
 
 FREQUENCIES = {"daily": 252, "daily365": 365, "weekly": 52, "monthly": 12, "quarterly": 4, "yearly": 1}
 MISSING = {"", "nan", "null", "none", "na", "n/a", "-", "--"}
 DATE_NAMES = {"date", "time", "timestamp", "datetime", "period", "day", "month"}
+
+DECIMAL_COMMA = re.compile(r"^[+-]?(\d+|\d{1,3}(\.\d{3})+),\d+\s*%?$")
 
 
 class DataError(ValueError):
@@ -52,7 +55,10 @@ def parse_time(text):
     try:
         d = datetime.datetime.fromisoformat(t)
     except ValueError:
-        d = datetime.datetime.strptime(t, "%Y-%m")
+        try:
+            d = datetime.datetime.strptime(t, "%d.%m.%Y")
+        except ValueError:
+            d = datetime.datetime.strptime(t, "%Y-%m")
     if d.tzinfo is not None:
         d = d.astimezone(datetime.timezone.utc).replace(tzinfo=None)
     return (d - datetime.datetime(1970, 1, 1)).total_seconds()
@@ -66,13 +72,23 @@ def label_times(labels):
         return None
 
 
+def _decimal_comma(cell):
+    t = cell.strip()
+    if DECIMAL_COMMA.match(t):
+        return t.replace(".", "").replace(",", ".")
+    return cell
+
+
 def read_rows(path):
     try:
         with open(path, newline="", encoding="utf-8-sig", errors="replace") as fh:
             sample = fh.read(4096)
             fh.seek(0)
             delim = max(",;\t", key=sample.count) if any(d in sample for d in ",;\t") else ","
-            return [[c for c in row] for row in csv.reader(fh, delimiter=delim) if any(c.strip() for c in row)]
+            rows = [row for row in csv.reader(fh, delimiter=delim) if any(c.strip() for c in row)]
+            if delim == ";":                        # European exports: 1.234,56 instead of 1234.56
+                rows = [[_decimal_comma(c) for c in row] for row in rows]
+            return rows
     except OSError as exc:
         raise DataError("cannot read %s: %s" % (path, exc)) from exc
 

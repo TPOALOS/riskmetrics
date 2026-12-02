@@ -118,13 +118,13 @@ The citations are from memory; check them against the papers if you rely on them
 
 ## Input format
 
-A CSV with an optional date column and one or more numeric columns. When the dates parse (ISO dates or datetimes, `2024/01/31`, `2024-01`, epoch seconds), a file sorted newest first is reversed automatically, and out-of-order or repeated dates are an error, because drawdowns and price returns depend on the order. Percent signs (`1.5%`), empty cells and `nan` are understood; text columns are skipped with a warning;
+A CSV with an optional date column and one or more numeric columns. When the dates parse (ISO dates or datetimes, `2024/01/31`, `2024-01`, epoch seconds), a file sorted newest first is reversed automatically, and out-of-order or repeated dates are an error, because drawdowns and price returns depend on the order. Semicolon-separated files may use decimal commas (`0,01`, `1.234,56`) and dates such as `31.12.2024`. Percent signs (`1.5%`), empty cells and `nan` are understood; text columns are skipped with a warning;
 `--prices` converts prices to returns. A return of -100% or worse is rejected (it usually means the column holds prices).
 
 ## Tests
 
 ```bash
-python3 -m unittest -v        # 83 tests
+python3 -m unittest -v
 ```
 
 The tests compare against independent references where they exist (the `statistics` module, a brute-force drawdown search, Monte-Carlo simulation of the expected maximum Sharpe,

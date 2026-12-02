@@ -119,6 +119,22 @@ class LoadTests(Base):
         self.assertEqual(ds.series["a"], [0.01, 0.02, 0.03])
 
 
+class EuropeanCsvTests(Base):
+    def test_semicolons_decimal_commas_and_dotted_dates(self):
+        p = self.write("eu.csv", "tarih;getiri\n03.01.2024;-0,02\n02.01.2024;1,5%\n01.01.2024;0,01\n")
+        ds = data.load_csv(p)
+        self.assertEqual(ds.series["getiri"], [0.01, 0.015, -0.02])
+        self.assertEqual(ds.labels["getiri"][0], "01.01.2024")
+
+    def test_thousands_separator_in_prices(self):
+        p = self.write("eu.csv", "date;close\n01.01.2024;1.000,50\n02.01.2024;2.001,00\n03.01.2024;2.001,00\n")
+        self.assertAlmostEqual(data.load_csv(p, prices=True).series["close"][0], 1.0)
+
+    def test_dots_stay_decimal_points(self):
+        p = self.write("eu.csv", "date;ret\n2024-01-01;0.01\n2024-01-02;0.02\n")
+        self.assertEqual(data.load_csv(p).series["ret"], [0.01, 0.02])
+
+
 class DateOrderTests(Base):
     def dated(self, name, dates, values):
         return self.write(name, "date,close\n" + "".join("%s,%s\n" % dv for dv in zip(dates, values)))

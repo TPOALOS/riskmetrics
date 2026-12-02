@@ -2,8 +2,8 @@
 
 ## 1.1.0
 
+- European CSV exports: semicolon-separated files with decimal commas (`0,01`, `1.234,56`) and `31.12.2024` dates.
 - Fix: files sorted newest first (common in broker and data-vendor exports) gave drawdowns whose trough came before the peak, and wrong returns with `--prices`. Such files are now reversed automatically with a warning; out-of-order or repeated dates are an error.
-- Published to PyPI.
 - Packaging: SPDX licence metadata (`license = "MIT"`), which setuptools will require from February 2027.
 
 ## 1.0.0
